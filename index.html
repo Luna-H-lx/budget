@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Budget · Dashboard</title>
+  <style>
+    :root{
+      --bg:#F6F6F4;
+      --card:#FFFFFF;
+      --text:#111214;
+      --muted:#6B7078;
+      --border:rgba(17,18,20,.08);
+      --shadow: 0 10px 30px rgba(17,18,20,.06);
+      --radius:16px;
+      --accent: rgba(90, 139, 255, .85); /* 柔和主色：你后面想换也方便 */
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display","SF Pro Text",
+                   "Helvetica Neue", Arial, "PingFang SC","Hiragino Sans GB","Microsoft YaHei", sans-serif;
+    }
+    .wrap{max-width:980px; margin:0 auto; padding:28px 18px 60px;}
+    .topbar{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:14px;}
+    .brand{
+      font-weight:600; letter-spacing:.2px;
+      display:flex; align-items:center; gap:10px;
+    }
+    .dot{
+      width:10px; height:10px; border-radius:999px; background:var(--accent);
+      box-shadow:0 8px 20px rgba(90,139,255,.25);
+    }
+    .subtitle{color:var(--muted); font-size:13px; margin-top:6px;}
+    .grid{display:grid; grid-template-columns: 1.15fr .85fr; gap:14px; margin-top:14px;}
+    @media (max-width: 860px){ .grid{grid-template-columns:1fr;} }
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+    .card .hd{
+      padding:18px 18px 0;
+      display:flex; justify-content:space-between; align-items:center; gap:10px;
+    }
+    .card .bd{padding:16px 18px 18px;}
+    .label{font-size:13px; color:var(--muted);}
+    .big{
+      font-size:36px; font-weight:650; letter-spacing:-.6px; margin-top:8px;
+    }
+    .row{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; color:var(--muted); font-size:13px;}
+    .pill{
+      padding:8px 10px; border-radius:999px; border:1px solid var(--border);
+      background:rgba(255,255,255,.65);
+    }
+    .btn{
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.8);
+      padding:10px 12px;
+      border-radius:12px;
+      font-size:13px;
+      cursor:pointer;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .btn:hover{transform: translateY(-1px); box-shadow: 0 10px 22px rgba(17,18,20,.06);}
+    .btn.primary{
+      border-color: rgba(90,139,255,.25);
+      background: rgba(90,139,255,.12);
+    }
+    .list{display:grid; grid-template-columns: 1fr; gap:12px;}
+    .cat{
+      padding:14px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.78);
+      cursor:pointer;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .cat:hover{transform: translateY(-1px); box-shadow: 0 14px 30px rgba(17,18,20,.06);}
+    .cat .t{display:flex; justify-content:space-between; align-items:center; gap:10px;}
+    .name{font-weight:600;}
+    .money{font-weight:650;}
+    .meta{margin-top:8px; display:flex; gap:10px; flex-wrap:wrap; color:var(--muted); font-size:13px;}
+    .meta span{padding:6px 8px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,.7);}
+    .footnote{margin-top:14px; color:var(--muted); font-size:12px; line-height:1.6;}
+    .input{
+      width:100%;
+      padding:12px 12px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      outline:none;
+      background: rgba(255,255,255,.86);
+      font-size:14px;
+    }
+    .stack{display:grid; gap:10px; margin-top:10px;}
+    .two{display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:center;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <div class="brand"><span class="dot"></span><span>Budget</span></div>
+        <div class="subtitle">把无结构消费，变成有结构的选择</div>
+      </div>
+      <button class="btn" id="resetBtn" title="清空本地数据">重置</button>
+    </div>
+
+    <div class="grid">
+      <!-- 本月总览 -->
+      <div class="card">
+        <div class="hd">
+          <div>
+            <div class="label">本月预算总额</div>
+            <div class="big" id="monthBudgetText">¥ 0</div>
+          </div>
+          <button class="btn primary" id="editMonthBtn">编辑</button>
+        </div>
+        <div class="bd">
+          <div class="row">
+            <div class="pill">本月剩余天数：<b id="daysLeftText">-</b></div>
+            <div class="pill">本月总剩余：<b id="monthLeftText">-</b></div>
+            <div class="pill">日均可花：<b id="monthDailyText">-</b></div>
+          </div>
+          <div class="footnote">
+            说明：总剩余 = 总预算 − 各分类已花之和；日均可花 = 总剩余 / 本月剩余天数。
+          </div>
+        </div>
+      </div>
+
+      <!-- 新建分类 -->
+      <div class="card">
+        <div class="hd">
+          <div>
+            <div class="label">分类</div>
+            <div style="font-size:18px;font-weight:650;margin-top:6px;">添加 / 管理</div>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="stack">
+            <input class="input" id="newCatName" placeholder="分类名（例如：餐饮/交通/购物）" />
+            <div class="two">
+              <input class="input" id="newCatBudget" placeholder="该分类预算（数字）" inputmode="decimal" />
+              <button class="btn primary" id="addCatBtn">添加</button>
+            </div>
+          </div>
+          <div class="footnote">提示：点击左侧任意分类卡片进入分类页，编辑预算或记一笔消费。</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分类列表 -->
+    <div style="margin-top:14px;" class="card">
+      <div class="hd">
+        <div>
+          <div class="label">本月消费分类</div>
+          <div style="font-size:18px;font-weight:650;margin-top:6px;">一目了然</div>
+        </div>
+        <button class="btn" id="seedBtn">填充示例</button>
+      </div>
+      <div class="bd">
+        <div class="list" id="catList"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------- 工具 ----------
+  const $ = (s) => document.querySelector(s);
+
+  function nowYM(){
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  }
+  function daysLeftInMonth(){
+    const d = new Date();
+    const y = d.getFullYear(), m = d.getMonth();
+    const last = new Date(y, m+1, 0).getDate();
+    const today = d.getDate();
+    // 定义：含今天在内的剩余天数（你后面想改也很容易）
+    return (last - today + 1);
+  }
+  function money(n){
+    const x = Number(n || 0);
+    return `¥ ${x.toFixed(0)}`;
+  }
+  function safeNum(v){
+    const x = Number(String(v).replace(/[^\d.]/g,''));
+    return Number.isFinite(x) ? x : 0;
+  }
+
+  // ---------- 数据模型 ----------
+  // storage key：budget_v1
+  // {
+  //   monthBudget: number,
+  //   categories: [{ id, name, budget }],
+  //   spends: { [ym]: { [catId]: totalSpentNumber } }
+  // }
+  function load(){
+    const raw = localStorage.getItem('budget_v1');
+    if(raw){
+      try{ return JSON.parse(raw); }catch(e){}
+    }
+    return { monthBudget: 0, categories: [], spends: {} };
+  }
+  function save(state){
+    localStorage.setItem('budget_v1', JSON.stringify(state));
+  }
+
+  function getMonthSpends(state, ym){
+    state.spends[ym] ||= {};
+    return state.spends[ym];
+  }
+
+  function computeMonthSpentSum(state, ym){
+    const m = getMonthSpends(state, ym);
+    return Object.values(m).reduce((a,b)=>a + Number(b||0), 0);
+  }
+
+  // ---------- UI渲染 ----------
+  function render(){
+    const state = load();
+    const ym = nowYM();
+    const daysLeft = daysLeftInMonth();
+
+    // 顶部总览
+    $('#monthBudgetText').textContent = money(state.monthBudget);
+
+    const monthSpent = computeMonthSpentSum(state, ym);
+    const monthLeft = Math.max(0, Number(state.monthBudget||0) - monthSpent);
+    const monthDaily = daysLeft > 0 ? (monthLeft / daysLeft) : 0;
+
+    $('#daysLeftText').textContent = daysLeft;
+    $('#monthLeftText').textContent = money(monthLeft);
+    $('#monthDailyText').textContent = `¥ ${monthDaily.toFixed(0)} /天`;
+
+    // 分类列表
+    const list = $('#catList');
+    list.innerHTML = '';
+
+    if(state.categories.length === 0){
+      const empty = document.createElement('div');
+      empty.className = 'cat';
+      empty.style.cursor = 'default';
+      empty.innerHTML = `
+        <div class="t">
+          <div class="name">还没有分类</div>
+          <div class="money">${money(0)}</div>
+        </div>
+        <div class="meta">
+          <span>先在右侧添加一个分类</span>
+        </div>
+      `;
+      list.appendChild(empty);
+      return;
+    }
+
+    const monthSpends = getMonthSpends(state, ym);
+
+    state.categories.forEach(cat=>{
+      const spent = Number(monthSpends[cat.id] || 0);
+      const left = Math.max(0, Number(cat.budget||0) - spent);
+      const daily = daysLeft > 0 ? (left / daysLeft) : 0;
+
+      const item = document.createElement('div');
+      item.className = 'cat';
+      item.onclick = () => {
+        location.href = `category.html?id=${encodeURIComponent(cat.id)}`;
+      };
+      item.innerHTML = `
+        <div class="t">
+          <div class="name">${cat.name}</div>
+          <div class="money">${money(cat.budget)}</div>
+        </div>
+        <div class="meta">
+          <span>剩余：<b>${money(left)}</b></span>
+          <span>日均：<b>¥ ${daily.toFixed(0)}</b> /天</span>
+          <span>剩余天数：<b>${daysLeft}</b></span>
+        </div>
+      `;
+      list.appendChild(item);
+    });
+  }
+
+  // ---------- 事件 ----------
+  $('#editMonthBtn').addEventListener('click', ()=>{
+    const state = load();
+    const v = prompt('输入本月预算总额（数字）', String(state.monthBudget || 0));
+    if(v === null) return;
+    state.monthBudget = safeNum(v);
+    save(state);
+    render();
+  });
+
+  $('#addCatBtn').addEventListener('click', ()=>{
+    const name = $('#newCatName').value.trim();
+    const bud = safeNum($('#newCatBudget').value);
+    if(!name){
+      alert('请先输入分类名');
+      return;
+    }
+    const state = load();
+    const id = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+    state.categories.push({ id, name, budget: bud });
+    save(state);
+    $('#newCatName').value = '';
+    $('#newCatBudget').value = '';
+    render();
+  });
+
+  $('#seedBtn').addEventListener('click', ()=>{
+    const state = load();
+    if(state.categories.length > 0) {
+      alert('你已经有分类了，不需要示例。');
+      return;
+    }
+    const mk = (name, budget)=>({ id: (crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()), name, budget });
+    state.categories = [
+      mk('餐饮', 800),
+      mk('交通', 300),
+      mk('购物', 500),
+      mk('学习', 200),
+      mk('社交', 400),
+    ];
+    state.monthBudget = 2200;
+    save(state);
+    render();
+  });
+
+  $('#resetBtn').addEventListener('click', ()=>{
+    if(confirm('确定重置？将清空本地数据。')){
+      localStorage.removeItem('budget_v1');
+      render();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>

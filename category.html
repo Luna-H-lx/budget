@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Budget · Category</title>
+  <style>
+    :root{
+      --bg:#F6F6F4;
+      --card:#FFFFFF;
+      --text:#111214;
+      --muted:#6B7078;
+      --border:rgba(17,18,20,.08);
+      --shadow: 0 10px 30px rgba(17,18,20,.06);
+      --radius:16px;
+      --accent: rgba(90, 139, 255, .85);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display","SF Pro Text",
+                   "Helvetica Neue", Arial, "PingFang SC","Hiragino Sans GB","Microsoft YaHei", sans-serif;
+    }
+    .wrap{max-width:880px; margin:0 auto; padding:22px 18px 60px;}
+    .top{
+      display:flex; justify-content:space-between; align-items:center; gap:12px;
+      margin-bottom:12px;
+    }
+    .back{
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.8);
+      padding:10px 12px; border-radius:12px;
+      cursor:pointer;
+    }
+    .title{font-size:22px; font-weight:650; letter-spacing:-.3px;}
+    .subtitle{margin-top:6px; color:var(--muted); font-size:13px;}
+    .grid{display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:12px;}
+    @media (max-width: 860px){ .grid{grid-template-columns:1fr;} }
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:16px;
+    }
+    .kpi{display:grid; gap:8px;}
+    .kpi .row{display:flex; justify-content:space-between; align-items:center; gap:10px;}
+    .label{color:var(--muted); font-size:13px;}
+    .value{font-weight:650;}
+    .big{font-size:30px; font-weight:650; letter-spacing:-.6px; margin-top:6px;}
+    .pillrow{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;}
+    .pill{
+      padding:8px 10px; border-radius:999px; border:1px solid var(--border);
+      background:rgba(255,255,255,.65);
+      color:var(--muted); font-size:13px;
+    }
+    .input{
+      width:100%;
+      padding:12px 12px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      outline:none;
+      background: rgba(255,255,255,.86);
+      font-size:14px;
+    }
+    .btn{
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.8);
+      padding:11px 12px;
+      border-radius:12px;
+      font-size:13px;
+      cursor:pointer;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .btn:hover{transform: translateY(-1px); box-shadow: 0 10px 22px rgba(17,18,20,.06);}
+    .btn.primary{
+      border-color: rgba(90,139,255,.25);
+      background: rgba(90,139,255,.12);
+    }
+    .two{display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:center;}
+    .danger{
+      border-color: rgba(255, 77, 77, .22);
+      background: rgba(255, 77, 77, .08);
+    }
+    .footnote{margin-top:10px; color:var(--muted); font-size:12px; line-height:1.6;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <button class="back" onclick="history.back()">← 返回</button>
+      <button class="btn danger" id="deleteCatBtn">删除分类</button>
+    </div>
+
+    <div>
+      <div class="title" id="catName">分类</div>
+      <div class="subtitle">编辑预算 · 输入消费金额 · 自动扣减与日均计算</div>
+    </div>
+
+    <div class="grid">
+      <!-- 数据总览 -->
+      <div class="card">
+        <div class="label">本月概览</div>
+        <div class="big" id="leftText">¥ 0</div>
+        <div class="pillrow">
+          <div class="pill">预算：<b id="budgetText">-</b></div>
+          <div class="pill">已花：<b id="spentText">-</b></div>
+          <div class="pill">剩余天数：<b id="daysLeftText">-</b></div>
+          <div class="pill">日均可花：<b id="dailyText">-</b></div>
+        </div>
+        <div class="footnote">
+          计算：剩余 = 分类预算 − 本月累计消费；日均可花 = 剩余 / 本月剩余天数。
+        </div>
+      </div>
+
+      <!-- 操作区 -->
+      <div class="card">
+        <div class="kpi">
+          <div class="label">操作</div>
+
+          <div class="row">
+            <div class="label">编辑分类预算</div>
+            <button class="btn primary" id="editBudgetBtn">编辑</button>
+          </div>
+
+          <div style="height:8px;"></div>
+
+          <div class="label">记一笔消费（输入金额）</div>
+          <div class="two">
+            <input class="input" id="expenseInput" placeholder="例如：35" inputmode="decimal" />
+            <button class="btn primary" id="addExpenseBtn">保存</button>
+          </div>
+
+          <div class="footnote">
+            提示：这是原型版，只做“加总扣减”。你后面想加消费记录列表、备注、分类图表，都可以在这页扩展。
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  const $ = (s) => document.querySelector(s);
+
+  function nowYM(){
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  }
+  function daysLeftInMonth(){
+    const d = new Date();
+    const y = d.getFullYear(), m = d.getMonth();
+    const last = new Date(y, m+1, 0).getDate();
+    const today = d.getDate();
+    return (last - today + 1); // 含今天
+  }
+  function money(n){
+    const x = Number(n || 0);
+    return `¥ ${x.toFixed(0)}`;
+  }
+  function safeNum(v){
+    const x = Number(String(v).replace(/[^\d.]/g,''));
+    return Number.isFinite(x) ? x : 0;
+  }
+  function load(){
+    const raw = localStorage.getItem('budget_v1');
+    if(raw){
+      try{ return JSON.parse(raw); }catch(e){}
+    }
+    return { monthBudget: 0, categories: [], spends: {} };
+  }
+  function save(state){
+    localStorage.setItem('budget_v1', JSON.stringify(state));
+  }
+  function getQueryId(){
+    const p = new URLSearchParams(location.search);
+    return p.get('id');
+  }
+  function getMonthSpends(state, ym){
+    state.spends[ym] ||= {};
+    return state.spends[ym];
+  }
+
+  function render(){
+    const id = getQueryId();
+    const state = load();
+    const cat = state.categories.find(c => c.id === id);
+
+    if(!cat){
+      alert('找不到该分类（可能已被删除）。');
+      location.href = 'index.html';
+      return;
+    }
+
+    const ym = nowYM();
+    const daysLeft = daysLeftInMonth();
+    const monthSpends = getMonthSpends(state, ym);
+
+    const spent = Number(monthSpends[id] || 0);
+    const left = Math.max(0, Number(cat.budget||0) - spent);
+    const daily = daysLeft > 0 ? (left / daysLeft) : 0;
+
+    $('#catName').textContent = cat.name;
+    $('#budgetText').textContent = money(cat.budget);
+    $('#spentText').textContent = money(spent);
+    $('#leftText').textContent = money(left);
+    $('#daysLeftText').textContent = daysLeft;
+    $('#dailyText').textContent = `¥ ${daily.toFixed(0)} /天`;
+  }
+
+  // 编辑预算
+  $('#editBudgetBtn').addEventListener('click', ()=>{
+    const id = getQueryId();
+    const state = load();
+    const cat = state.categories.find(c => c.id === id);
+    if(!cat) return;
+
+    const v = prompt(`编辑「${cat.name}」预算（数字）`, String(cat.budget || 0));
+    if(v === null) return;
+    cat.budget = safeNum(v);
+    save(state);
+    render();
+  });
+
+  // 记一笔消费：直接累计到本月该分类 spent
+  $('#addExpenseBtn').addEventListener('click', ()=>{
+    const id = getQueryId();
+    const amt = safeNum($('#expenseInput').value);
+    if(amt <= 0){
+      alert('请输入大于 0 的消费金额');
+      return;
+    }
+
+    const state = load();
+    const ym = nowYM();
+    const monthSpends = getMonthSpends(state, ym);
+
+    monthSpends[id] = Number(monthSpends[id] || 0) + amt;
+    save(state);
+
+    $('#expenseInput').value = '';
+    render();
+  });
+
+  // 删除分类（同时清理本月累计）
+  $('#deleteCatBtn').addEventListener('click', ()=>{
+    const id = getQueryId();
+    const state = load();
+    const cat = state.categories.find(c => c.id === id);
+    if(!cat) return;
+
+    if(!confirm(`确定删除分类「${cat.name}」？`)) return;
+
+    state.categories = state.categories.filter(c => c.id !== id);
+
+    // 可选：清理所有月份的该分类累计
+    for(const ym of Object.keys(state.spends || {})){
+      if(state.spends[ym] && (id in state.spends[ym])) delete state.spends[ym][id];
+    }
+
+    save(state);
+    location.href = 'index.html';
+  });
+
+  render();
+</script>
+</body>
+</html>
